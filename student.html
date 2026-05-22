@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Dashboard</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f4f7;
+    padding: 20px;
+}
+
+.container {
+    max-width: 700px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    font-size: 16px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin: 6px 0;
+}
+
+.section {
+    display: none;
+    margin-top: 15px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 8px;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2 style="text-align:center;">Student Dashboard</h2>
+
+    <!-- MAIN BUTTONS -->
+    <button onclick="showSection('scan')">📷 Scan QR</button>
+    <button onclick="showSection('attendance')">📊 My Attendance</button>
+
+    <!-- SCAN QR SECTION -->
+    <div id="scan" class="section">
+        <h3>Scan QR</h3>
+        <div id="qr-reader"></div>
+
+        <input type="text" id="roll" placeholder="Enter Roll Number">
+
+        <h4>Face Recognition</h4>
+        <video id="video" autoplay width="100%"></video>
+        <button onclick="captureFace()">Capture Face</button>
+
+        <button onclick="submitAttendance()">Submit Attendance</button>
+        <p id="status"></p>
+    </div>
+
+    <!-- MY ATTENDANCE SECTION -->
+    <div id="attendance" class="section">
+        <h3>My Attendance</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Period</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="attendanceTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+let scannedData = null;
+let faceDone = false;
+
+/* -------- SHOW SECTIONS -------- */
+function showSection(id) {
+    document.querySelectorAll('.section').forEach(sec => sec.style.display = "none");
+    document.getElementById(id).style.display = "block";
+
+    if (id === "attendance") loadAttendance();
+}
+
+/* -------- QR SCAN -------- */
+const qrScanner = new Html5Qrcode("qr-reader");
+qrScanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: 250 },
+    (text) => {
+        scannedData = JSON.parse(text);
+        document.getElementById("status").innerText = "QR Scanned Successfully ✅";
+        qrScanner.stop();
+    }
+);
+
+/* -------- FACE CAPTURE -------- */
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => document.getElementById("video").srcObject = stream);
+
+function captureFace() {
+    faceDone = true;
+    alert("Face Captured ✅");
+}
+
+/* -------- SUBMIT ATTENDANCE -------- */
+function submitAttendance() {
+    const roll = document.getElementById("roll").value;
+
+    if (!scannedData || !roll || !faceDone) {
+        alert("Complete all steps");
+        return;
+    }
+
+    let records = JSON.parse(localStorage.getItem("attendance")) || [];
+
+    records.push({
+        date: new Date().toLocaleDateString(),
+        period: scannedData.period,
+        status: "Present"
+    });
+
+    localStorage.setItem("attendance", JSON.stringify(records));
+    document.getElementById("status").innerText = "Attendance Marked 🎉";
+}
+
+/* -------- LOAD ATTENDANCE -------- */
+function loadAttendance() {
+    const table = document.getElementById("attendanceTable");
+    table.innerHTML = "";
+
+    let records = JSON.parse(localStorage.getItem("attendance")) || [];
+
+    if (records.length === 0) {
+        table.innerHTML = "<tr><td colspan='3'>No Data</td></tr>";
+        return;
+    }
+
+    records.forEach(r => {
+        table.innerHTML += `
+            <tr>
+                <td>${r.date}</td>
+                <td>${r.period}</td>
+                <td>${r.status}</td>
+            </tr>`;
+    });
+}
+</script>
+
+</body>
+</html>

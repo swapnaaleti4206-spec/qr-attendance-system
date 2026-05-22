@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Attendance Records - Teacher Only</title>
+
+<!-- Excel Export -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f4f7;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+h2 {
+    text-align: center;
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+}
+
+button {
+    padding: 10px 15px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 8px;
+    text-align: center;
+}
+
+th {
+    background: #4CAF50;
+    color: white;
+}
+
+.warning { color: orange; font-weight: bold; }
+.block { color: red; font-weight: bold; }
+
+#dashboard { display: none; }
+</style>
+</head>
+<body>
+
+<!-- 🔐 TEACHER LOGIN -->
+<div class="container" id="loginBox">
+    <h2>Teacher Login</h2>
+    <input type="text" id="teacherId" placeholder="Teacher ID">
+    <input type="password" id="teacherPass" placeholder="Password">
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- 📊 ATTENDANCE DASHBOARD -->
+<div class="container" id="dashboard">
+    <h2>Attendance Records</h2>
+
+    <table id="attendanceTable">
+        <thead>
+            <tr>
+                <th>S.No</th>
+                <th>Roll</th>
+                <th>Student Name</th>
+                <th>Subject</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Device Usage Status</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <button onclick="exportExcel()">Export to Excel</button>
+</div>
+
+<script>
+/* ---------- LOGIN ---------- */
+function login() {
+    const id = document.getElementById("teacherId").value;
+    const pass = document.getElementById("teacherPass").value;
+
+    if (id === "admin" && pass === "admin123") {
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+        loadAttendance();
+    } else {
+        alert("Invalid Teacher Credentials");
+    }
+}
+
+/* ---------- DEVICE USAGE TRACKING ---------- */
+function deviceStatus(roll) {
+    let usage = JSON.parse(localStorage.getItem("deviceUsage")) || {};
+
+    if (!usage[roll]) {
+        usage[roll] = 1;
+        localStorage.setItem("deviceUsage", JSON.stringify(usage));
+        return "Allowed (1st time)";
+    }
+
+    usage[roll]++;
+    localStorage.setItem("deviceUsage", JSON.stringify(usage));
+
+    if (usage[roll] === 2) return "⚠ Warning (2nd time)";
+    if (usage[roll] >= 3) return "❌ Blocked (3rd time)";
+}
+
+/* ---------- AUTO SAVE ATTENDANCE ---------- */
+function saveAttendance(roll, name, subject) {
+    let records = JSON.parse(localStorage.getItem("attendance")) || [];
+    const status = deviceStatus(roll);
+
+    if (status.includes("Blocked")) return;
+
+    records.push({
+        roll,
+        name,
+        subject,
+        date: new Date().toLocaleDateString(),
+        time: new Date().toLocaleTimeString(),
+        status
+    });
+
+    localStorage.setItem("attendance", JSON.stringify(records));
+}
+
+/* ---------- LOAD RECORDS ---------- */
+function loadAttendance() {
+    let records = JSON.parse(localStorage.getItem("attendance")) || [];
+    const tbody = document.querySelector("#attendanceTable tbody");
+    tbody.innerHTML = "";
+
+    records.forEach((r, i) => {
+        const row = tbody.insertRow();
+        row.innerHTML = `
+            <td>${i + 1}</td>
+            <td>${r.roll}</td>
+            <td>${r.name}</td>
+            <td>${r.subject}</td>
+            <td>${r.date}</td>
+            <td>${r.time}</td>
+            <td class="${r.status.includes('Warning') ? 'warning' : r.status.includes('Blocked') ? 'block' : ''}">
+                ${r.status}
+            </td>
+        `;
+    });
+}
+
+/* ---------- EXPORT TO EXCEL ---------- */
+function exportExcel() {
+    let wb = XLSX.utils.book_new();
+    let ws = XLSX.utils.table_to_sheet(document.getElementById("attendanceTable"));
+    XLSX.utils.book_append_sheet(wb, ws, "Attendance");
+    XLSX.writeFile(wb, "Attendance_Records.xlsx");
+}
+
+/* ---------- DEMO DATA (simulate student submit) ---------- */
+// You can REMOVE this in final demo
+saveAttendance("21A01", "Ravi", "Maths");
+saveAttendance("21A01", "Ravi", "Maths");
+saveAttendance("21A01", "Ravi", "Maths");
+</script>
+
+</body>
+</html>

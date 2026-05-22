@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Teacher Login Dashboard</title>
+
+<!-- QR Library -->
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #eef2f5;
+    padding: 20px;
+}
+
+.container {
+    max-width: 600px;
+    margin: auto;
+    background: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+h2 {
+    text-align: center;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+}
+
+button {
+    padding: 10px;
+    width: 100%;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.period {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+#dashboard {
+    display: none;
+}
+
+#qrcode {
+    text-align: center;
+    margin-top: 15px;
+}
+
+#timer {
+    text-align: center;
+    font-weight: bold;
+    color: red;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN PAGE -->
+<div class="container" id="login">
+    <h2>Teacher Login</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="container" id="dashboard">
+    <h2>Teacher Dashboard</h2>
+
+    <select id="subject">
+        <option value="">-- Select Subject --</option>
+        <option>Maths</option>
+        <option>Physics</option>
+        <option>Chemistry</option>
+        <option>Computer Science</option>
+    </select>
+
+    <div class="period"><span>Period 1</span><button onclick="startPeriod(1)">Start</button></div>
+    <div class="period"><span>Period 2</span><button onclick="startPeriod(2)">Start</button></div>
+    <div class="period"><span>Period 3</span><button onclick="startPeriod(3)">Start</button></div>
+    <div class="period"><span>Period 4</span><button onclick="startPeriod(4)">Start</button></div>
+    <div class="period"><span>Period 5</span><button onclick="startPeriod(5)">Start</button></div>
+    <div class="period"><span>Period 6</span><button onclick="startPeriod(6)">Start</button></div>
+
+    <div id="qrcode"></div>
+    <div id="timer"></div>
+</div>
+
+<script>
+let countdown;
+
+/* ---------- LOGIN ---------- */
+function login() {
+    const user = document.getElementById("username").value;
+    const pass = document.getElementById("password").value;
+
+    if (user === "teacher" && pass === "1234") {
+        document.getElementById("login").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+    } else {
+        alert("Invalid Login");
+    }
+}
+
+/* ---------- START PERIOD ---------- */
+function startPeriod(period) {
+    const subject = document.getElementById("subject").value;
+    if (subject === "") {
+        alert("Select subject first");
+        return;
+    }
+
+    document.getElementById("qrcode").innerHTML = "";
+    clearInterval(countdown);
+
+    const qrData = {
+        subject: subject,
+        period: period,
+        time: new Date().toLocaleTimeString()
+    };
+
+    new QRCode(document.getElementById("qrcode"), {
+        text: JSON.stringify(qrData),
+        width: 200,
+        height: 200
+    });
+
+    let timeLeft = 120;
+    document.getElementById("timer").innerText = "QR valid for 2:00";
+
+    countdown = setInterval(() => {
+        timeLeft--;
+        let m = Math.floor(timeLeft / 60);
+        let s = timeLeft % 60;
+        document.getElementById("timer").innerText =
+            `QR valid for ${m}:${s < 10 ? "0" : ""}${s}`;
+
+        if (timeLeft <= 0) {
+            clearInterval(countdown);
+            document.getElementById("qrcode").innerHTML = "";
+            document.getElementById("timer").innerText = "QR Expired ❌";
+        }
+    }, 1000);
+}
+</script>
+
+</body>
+</html>
+
